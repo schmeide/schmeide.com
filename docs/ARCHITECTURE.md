@@ -26,7 +26,7 @@ src/
     sections/           one file per page section: Hero, Problem, HowItWorks, EarlyAccess, ...
     islands/            the only place "use client" is allowed
   content/              all copy (site.ts), types (types.ts) and image slots (images.ts), one entry point (index.ts)
-  lib/                  pure functions and shared types: href, launch-mode, ready, lib/waitlist, lib/images
+  lib/                  pure functions and shared types: href, launch-mode, plans, ready, structured-data, lib/waitlist, lib/images
   invariants.test.ts    tests that enforce the rules in this doc
 assets/images/          source photos, before processing (#17)
 public/                 files served as they are; public/images holds generated derivatives
@@ -58,9 +58,9 @@ Tickets: #6 wrote the data. #8 to #15 read it.
 - **Readonly:** every field is `readonly` and every list is `readonly T[]`. Content is never mutated or computed at runtime.
 - **Brand:** `PRODUCT_NAME` in `site.ts` is the only place the name is written. `DOMAIN`, `SITE_URL`, `APP_URL` and `PLACEHOLDER_LABEL` sit next to it. A test fails if `schmeide.app` appears as a literal outside `site.ts`. Copy that mentions the name interpolates the constant. A test fails if the name appears as a literal anywhere else in `src/`.
 - **Links:** `LinkContent.href` is one of: a section anchor on the current page (`#how`), a home-page anchor from another page (`/#how`), a known page path with a trailing slash (`PageHref`), or an app address (`AppHref`). A typo in the first three fails the typecheck. Section ids come from the `SectionId` union.
-- **App addresses** are built only by `appHref(APP_URL, route)` from `@/lib/href`, with a route name (`signIn`, or `signUp` with an optional `plan`). No content or component writes an app address by hand. App links are plain `<a>` elements and carry no tracking values.
-- **Main call to action:** `site.mainCta` holds one `LinkContent` per launch mode. `invite` goes to `/early-access/`, `open` goes to the app's sign-up page. `src/app/pages.ts` picks one with `pickForMode(site.mainCta, LAUNCH_MODE)` and passes it to the header, the hero and the final section as a `cta` prop, so no page or component branches on the mode. See [decision 0008](decisions/0008-launch-mode-and-ready-rule.md).
-- **Inner pages:** each inner page has an `InnerPageContent` (`href`, `navLabel`, `title`, `description`, `lead`) and is listed in `innerPages` in `src/app/pages.ts`. A page is **ready** when `isReady` from `@/lib/ready` finds no placeholder and no stand-in image anywhere in its content. In production a page that is not ready is left out of the footer and `sitemap.ts` and is `noindex`; in `pnpm dev` it is listed and shows its placeholder labels.
+- **App addresses** are built only by `appHref(APP_URL, route)` from `@/lib/href`, with a route name (`signIn`, `signUp` with an optional `PlanId`, or `go` with optional `plan`, `intent` and fragment-only `idea` capped at `GO_CONTRACT.ideaMaxLength`). No content or component writes an app address by hand. App links are plain `<a>` elements and carry no tracking values.
+- **Main call to action:** `site.mainCta` holds one `LinkContent` per launch mode. `invite` goes to `/early-access/`, `open` goes to the app's `/go` front door with `intent=describe`. `src/app/pages.ts` picks one with `pickForMode(site.mainCta, LAUNCH_MODE)` and passes it to the header, the hero and the final section as a `cta` prop, so no page or component branches on the mode. See [decision 0008](decisions/0008-launch-mode-and-ready-rule.md) and [decision 0010](decisions/0010-inner-pages-plans-and-go-bridge.md).
+- **Inner and legal pages:** each inner page (`early-access`, `how-it-works`, `examples`, `pricing`, `about`, `contact`, and use cases) has an `InnerPageContent` (`href`, `navLabel`, `title`, `description`, `lead`) and is listed in `innerPages` in `src/app/pages.ts`. A page is **ready** when `isReady` from `@/lib/ready` finds no placeholder and no stand-in image anywhere in its content. In production an inner page that is not ready is left out of the footer and `sitemap.ts`, receives `noindex`, and its home-page section link is omitted; in `pnpm dev` it is listed in the footer and shows its placeholder labels. Legal pages (`/privacy/`, `/terms/`, `/acceptable-use/`) use `legalPageMetadata`: while they hold placeholders they stay `noindex` and out of `sitemap.ts`, while the footer links to all three on every page.
 
 ### Placeholders
 
@@ -192,9 +192,9 @@ WaitlistForm (island) ── WaitlistInput ──▶ validateWaitlist ── Res
                                           submitWaitlist ──▶ adapter ──▶ SubmitResult
 ```
 
-- `validateWaitlist: (input: WaitlistInput) => Result<WaitlistEntry, FieldErrors>` in `lib/waitlist/validate.ts`. Pure. Plain functions, no schema library. It returns error codes (`WaitlistError`), never messages.
+- `validateWaitlist: (input: WaitlistInput) => Result<WaitlistEntry, FieldErrors>` in `lib/waitlist/validate.ts`. Pure. Plain functions, no schema library. Validates `name`, `email`, `business`, `who` (`owner`, `investor`, `other`) and optional `message`, honoring the app's field length bounds (`100`, `254`, `280`, `1000`). It returns error codes (`WaitlistError`), never messages.
 - `submitWaitlist: (entry: WaitlistEntry) => Promise<SubmitResult>` in `lib/waitlist/submit.ts`. It picks a `WaitlistAdapter` and calls it. It never throws: a network failure becomes `{ status: "failed", reason: "network" }`.
-- `WaitlistAdapter` has the same signature as `submitWaitlist`. Two exist: `endpointAdapter`, which posts JSON to `NEXT_PUBLIC_WAITLIST_ENDPOINT`, and `unconfiguredAdapter`, which returns `{ status: "unconfigured" }` when no endpoint is set.
+- `WaitlistAdapter` has the same signature as `submitWaitlist`. Two exist: `endpointAdapter`, which posts JSON with `credentials: "omit"` to `NEXT_PUBLIC_WAITLIST_ENDPOINT`, and `unconfiguredAdapter`, which returns `{ status: "unconfigured" }` when no endpoint is set.
 - A use-case page links to `/early-access/?start=<id>`. On submit the form island reads `start` with `startingPointFrom` from `@/lib/starting-points`, keeps it only if it is a known `StartingPointId`, and adds it to the entry as `startingPoint`. Without one, the entry is unchanged.
 - `SubmitResult` is `saved`, `unconfigured` or `failed`. The form shows a different message for each. `unconfigured` must never be shown as success.
 - Messages come from `site.waitlistForm`, which maps every `WaitlistError` and every result status to text. The form island receives that object as a prop.
@@ -237,20 +237,21 @@ Types are in `src/lib/images/types.ts`. #17 implemented them. See [decision 0005
 - **Types, not interfaces.** `type` aliases everywhere, with type-only imports (lint enforces both).
 - **The allowed helpers.** This is the full list; add to it only with a decision record:
 
-  | Helper                                                       | File                         | Use                                             |
-  | ------------------------------------------------------------ | ---------------------------- | ----------------------------------------------- |
-  | `cx(...classes)`                                             | `src/lib/cx.ts`              | Join class names, dropping falsy values         |
-  | `ok`, `err`, `Result`                                        | `src/lib/result.ts`          | Return expected failures as values              |
-  | `placeholder`, `isPlaceholder`, `isConfirmed`, `resolveCopy` | `src/lib/placeholder.ts`     | Mark and resolve unconfirmed copy               |
-  | `PLACEHOLDER_MODE` and other environment values              | `src/lib/env.ts`             | The single place build-time environment is read |
-  | `resolve`, `isShown`                                         | `src/lib/copy.ts`            | Resolve copy with the build's placeholder mode  |
-  | `isAnchorHref`, `isPlainHref`, `toHomeHref`, `appHref`       | `src/lib/href.ts`            | Tell anchors from routes; build app addresses   |
-  | `launchModeFor`, `pickForMode`                               | `src/lib/launch-mode.ts`     | Read the launch mode; pick a value for it       |
-  | `startingPointFrom`, `withStartingPoint`                     | `src/lib/starting-points.ts` | Carry a use case's starting point to the form   |
-  | `isReady`, `isListed`                                        | `src/lib/ready.ts`           | The ready rule for inner pages                  |
-  | `imageFilePath`, `imageSrcSet`, `heightFor`                  | `src/lib/images/path.ts`     | Paths and sizes of image derivatives            |
-  | `faqPageJsonLd`, `organizationJsonLd`, `serializeJsonLd`     | `src/lib/structured-data.ts` | Build JSON-LD objects                           |
-  | `THEME_COLORS` and image sizes                               | `src/lib/theme.ts`           | Brand colors for generated images and manifest  |
+  | Helper                                                                   | File                         | Use                                                           |
+  | ------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------- |
+  | `cx(...classes)`                                                         | `src/lib/cx.ts`              | Join class names, dropping falsy values                       |
+  | `ok`, `err`, `Result`                                                    | `src/lib/result.ts`          | Return expected failures as values                            |
+  | `placeholder`, `isPlaceholder`, `isConfirmed`, `resolveCopy`             | `src/lib/placeholder.ts`     | Mark and resolve unconfirmed copy                             |
+  | `PLACEHOLDER_MODE` and other environment values                          | `src/lib/env.ts`             | The single place build-time environment is read               |
+  | `resolve`, `isShown`                                                     | `src/lib/copy.ts`            | Resolve copy with the build's placeholder mode                |
+  | `isAnchorHref`, `isPlainHref`, `toHomeHref`, `appHref`, `GO_CONTRACT`    | `src/lib/href.ts`            | Tell anchors from routes; build app addresses and `/go` links |
+  | `PLAN_IDS`, `PlanId`, `isPlanId`                                         | `src/lib/plans.ts`           | Shared pricing plan ids matching the app                      |
+  | `launchModeFor`, `pickForMode`                                           | `src/lib/launch-mode.ts`     | Read the launch mode; pick a value for it                     |
+  | `startingPointFrom`, `withStartingPoint`                                 | `src/lib/starting-points.ts` | Carry a use case's starting point to the form                 |
+  | `isReady`, `isListed`                                                    | `src/lib/ready.ts`           | The ready rule for inner and legal pages                      |
+  | `imageFilePath`, `imageSrcSet`, `heightFor`                              | `src/lib/images/path.ts`     | Paths and sizes of image derivatives                          |
+  | `faqPageJsonLd`, `personJsonLd`, `organizationJsonLd`, `serializeJsonLd` | `src/lib/structured-data.ts` | Build JSON-LD objects                                         |
+  | `THEME_COLORS` and image sizes                                           | `src/lib/theme.ts`           | Brand colors for generated images and manifest                |
 
 - **No utility libraries.** No lodash, clsx, zod or date library. The runtime dependencies are `next`, `react` and `react-dom`.
 - **Small files.** One component or one topic per file. When a function passes about 30 lines, split it into named steps.

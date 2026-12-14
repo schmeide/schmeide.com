@@ -3,17 +3,23 @@ import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { Card } from "@/components/ui/card";
 import { CopyText } from "@/components/ui/copy-text";
-import type { EarlyAccessContent } from "@/content";
+import { TextLink } from "@/components/ui/text-link";
+import type { EarlyAccessContent, LinkContent } from "@/content";
 import { isShown } from "@/lib/copy";
 
 export type EarlyAccessProps = {
   readonly content: EarlyAccessContent;
+  readonly pricingLink: LinkContent | null;
   readonly children: ReactNode;
 };
 
 const HEADING_ID = "early-access-heading";
 
-export const EarlyAccess = ({ content, children }: EarlyAccessProps) => (
+export const EarlyAccess = ({
+  content,
+  pricingLink,
+  children,
+}: EarlyAccessProps) => (
   <Section
     id="early-access"
     labelledBy={HEADING_ID}
@@ -40,6 +46,13 @@ export const EarlyAccess = ({ content, children }: EarlyAccessProps) => (
               <CopyText copy={content.pricing} />
             </p>
           ) : null}
+          {pricingLink === null ? null : (
+            <div>
+              <TextLink href={pricingLink.href} weight="strong" tone="ink">
+                {pricingLink.label}
+              </TextLink>
+            </div>
+          )}
         </div>
         {children}
       </div>

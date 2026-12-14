@@ -5,16 +5,18 @@ import { Stack } from "@/components/layout/stack";
 import { Card } from "@/components/ui/card";
 import { CopyText } from "@/components/ui/copy-text";
 import { RoundedImage } from "@/components/ui/rounded-image";
-import type { TeamContent } from "@/content";
+import { TextLink } from "@/components/ui/text-link";
+import type { LinkContent, TeamContent } from "@/content";
 import { isShown } from "@/lib/copy";
 
 export type TeamProps = {
   readonly content: TeamContent;
+  readonly aboutLink: LinkContent | null;
 };
 
 const HEADING_ID = "team-heading";
 
-export const Team = ({ content }: TeamProps) => {
+export const Team = ({ content, aboutLink }: TeamProps) => {
   const members = content.members.filter((member) => isShown(member.name));
   return (
     <Section id="team" labelledBy={HEADING_ID} tone="surface" spacing="regular">
@@ -67,6 +69,13 @@ export const Team = ({ content }: TeamProps) => {
               </li>
             ))}
           </ul>
+        )}
+        {aboutLink === null ? null : (
+          <div>
+            <TextLink href={aboutLink.href} weight="strong">
+              {aboutLink.label}
+            </TextLink>
+          </div>
         )}
       </Stack>
     </Section>

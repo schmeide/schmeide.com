@@ -6,6 +6,14 @@ const entry = {
   name: "Ada Example",
   email: "ada@example.com",
   business: "A bakery that wants online orders",
+  who: "owner",
+} as const;
+
+const fillEntry = async (section: Locator) => {
+  await section.locator('input[name="who"][value="owner"]').check();
+  await section.locator('input[name="name"]').fill(entry.name);
+  await section.locator('input[name="email"]').fill(entry.email);
+  await section.locator('input[name="business"]').fill(entry.business);
 };
 
 test("links every error to its field and focuses the first one", async ({
@@ -19,6 +27,18 @@ test("links every error to its field and focuses the first one", async ({
   await expect(name).toHaveAttribute("aria-invalid", "true");
   const errorId = await name.getAttribute("aria-describedby");
   await expect(page.locator(`#${errorId}`)).not.toBeEmpty();
+
+  const whoGroup = form.locator('[role="radiogroup"]');
+  await expect(whoGroup).toHaveAttribute("aria-invalid", "true");
+  const firstWho = form.locator('input[name="who"]').first();
+  const whoErrorId = await firstWho.getAttribute("aria-describedby");
+  await expect(page.locator(`#${whoErrorId}`)).not.toBeEmpty();
+
+  await form.locator('input[name="name"]').fill(entry.name);
+  await form.locator('input[name="email"]').fill(entry.email);
+  await form.locator('input[name="business"]').fill(entry.business);
+  await form.locator('button[type="submit"]').click();
+  await expect(firstWho).toBeFocused();
 });
 
 test("submits the entry and confirms it", async ({ page }) => {
@@ -29,9 +49,7 @@ test("submits the entry and confirms it", async ({ page }) => {
   });
   await page.goto("/");
   const section = page.locator("#early-access");
-  await section.locator('input[name="name"]').fill(entry.name);
-  await section.locator('input[name="email"]').fill(entry.email);
-  await section.locator('input[name="business"]').fill(entry.business);
+  await fillEntry(section);
   await page.keyboard.press("Enter");
   const status = section.locator('[role="status"]');
   await expect(status).toBeVisible();
@@ -43,19 +61,11 @@ test("says so when the submission fails", async ({ page }) => {
   await page.route(WAITLIST_ENDPOINT, (route) => route.abort());
   await page.goto("/");
   const section = page.locator("#early-access");
-  await section.locator('input[name="name"]').fill(entry.name);
-  await section.locator('input[name="email"]').fill(entry.email);
-  await section.locator('input[name="business"]').fill(entry.business);
+  await fillEntry(section);
   await section.locator('button[type="submit"]').click();
   await expect(section.locator('[role="alert"]')).not.toBeEmpty();
   await expect(section.locator('[role="status"]')).toHaveCount(0);
 });
-
-const fillEntry = async (section: Locator) => {
-  await section.locator('input[name="name"]').fill(entry.name);
-  await section.locator('input[name="email"]').fill(entry.email);
-  await section.locator('input[name="business"]').fill(entry.business);
-};
 
 test("says so and keeps the form when the endpoint rejects the entry", async ({
   page,
@@ -130,4 +140,59 @@ test("records the starting point a use-case page sent", async ({ page }) => {
     { ...entry, startingPoint: "invoices" },
     entry,
   ]);
+});
+
+test("completes the early-access page form with the keyboard only", async ({
+  page,
+}) => {
+  const bodies: string[] = [];
+  await page.route(WAITLIST_ENDPOINT, async (route) => {
+    bodies.push(route.request().postData() ?? "");
+    await route.fulfill({ status: 200, json: { ok: true } });
+  });
+  await page.goto("/early-access/");
+  const section = page.locator("#early-access");
+  await section.locator('input[name="name"]').focus();
+  await page.keyboard.type(entry.name);
+  await page.keyboard.press("Tab");
+  await page.keyboard.type(entry.email);
+  await page.keyboard.press("Tab");
+  await page.keyboard.type(entry.business);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Interested in invoicing.");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  const status = section.locator('[role="status"]');
+  await expect(status).toBeVisible();
+  await expect(status).toContainText(/person will read/i);
+  expect(bodies.map((body) => JSON.parse(body))).toEqual([
+    {
+      ...entry,
+      who: "investor",
+      message: "Interested in invoicing.",
+    },
+  ]);
+});
+
+test("shows a failure message with the keyboard only on the early-access page", async ({
+  page,
+}) => {
+  await page.route(WAITLIST_ENDPOINT, (route) => route.abort());
+  await page.goto("/early-access/");
+  const section = page.locator("#early-access");
+  await section.locator('input[name="name"]').focus();
+  await page.keyboard.type(entry.name);
+  await page.keyboard.press("Tab");
+  await page.keyboard.type(entry.email);
+  await page.keyboard.press("Tab");
+  await page.keyboard.type(entry.business);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(section.locator('[role="alert"]')).not.toBeEmpty();
+  await expect(section.locator('[role="status"]')).toHaveCount(0);
 });

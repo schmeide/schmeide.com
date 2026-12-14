@@ -1,7 +1,21 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-const PAGES = ["/", "/early-access/", "/privacy/", "/terms/"] as const;
+const PAGES = [
+  "/",
+  "/early-access/",
+  "/privacy/",
+  "/terms/",
+  "/acceptable-use/",
+] as const;
+
+const UNCONFIRMED_INNER_PAGES = [
+  "/contact/",
+  "/how-it-works/",
+  "/examples/",
+  "/about/",
+  "/pricing/",
+] as const;
 
 const hrefsOn = async (page: Page): Promise<readonly string[]> =>
   page
@@ -84,18 +98,106 @@ test("links from the header and footer to pages or to the app, on every page", a
   }
 });
 
+test("links Sign in to the app's /go bridge on every page", async ({
+  page,
+}) => {
+  for (const path of PAGES) {
+    await page.goto(path);
+    const signInLinks = page.locator("header nav a", { hasText: "Sign in" });
+    await expect(signInLinks).toHaveCount(2);
+    for (const href of await signInLinks.evaluateAll((anchors) =>
+      anchors.map((anchor) => anchor.getAttribute("href") ?? ""),
+    )) {
+      expect(href, path).toMatch(/\/go\?intent=sign-in$/);
+    }
+  }
+});
+
 test("sends the main call to action where the launch mode says", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
   const toEarlyAccess = page.locator('main a[href="/early-access/"]');
-  const toSignUp = page.locator('main a[href$="/sign-up"]');
+  const toGoDescribe = page.locator('main a[href$="/go?intent=describe"]');
   if (testInfo.project.name === "chromium-open") {
     await expect(toEarlyAccess).toHaveCount(0);
-    await expect(toSignUp).not.toHaveCount(0);
+    await expect(toGoDescribe).not.toHaveCount(0);
   } else {
     await expect(toEarlyAccess).not.toHaveCount(0);
-    await expect(toSignUp).toHaveCount(0);
+    await expect(toGoDescribe).toHaveCount(0);
+  }
+});
+
+test("routes pricing plan buttons by launch mode without showing unconfirmed prices", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/pricing/");
+  await expect(
+    page.locator('meta[name="robots"][content*="noindex"]'),
+  ).not.toHaveCount(0);
+  await expect(page.locator("mark")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText(/placeholder|\$/i);
+  if (testInfo.project.name === "chromium-open") {
+    await expect(
+      page.locator('main a[href$="/go?plan=starter&intent=pricing"]'),
+    ).toHaveCount(1);
+    await expect(
+      page.locator('main a[href$="/go?plan=business&intent=pricing"]'),
+    ).toHaveCount(1);
+  } else {
+    await expect(page.locator('main a[href="/early-access/"]')).toHaveCount(2);
+  }
+});
+
+test("leaves unconfirmed inner pages out of search, footer and sitemap", async ({
+  page,
+  request,
+}) => {
+  for (const path of UNCONFIRMED_INNER_PAGES) {
+    await page.goto(path);
+    await expect(
+      page.locator('meta[name="robots"][content*="noindex"]'),
+    ).not.toHaveCount(0);
+    await expect(page.locator("mark")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/placeholder/i);
+  }
+
+  await page.goto("/examples/");
+  await expect(page.locator("body")).not.toContainText(
+    /Invoicing app|Contact book|To-do list/,
+  );
+
+  await page.goto("/");
+  for (const path of UNCONFIRMED_INNER_PAGES) {
+    await expect(page.locator(`footer a[href="${path}"]`)).toHaveCount(0);
+  }
+  for (const legalPath of ["/privacy/", "/terms/", "/acceptable-use/"]) {
+    await expect(page.locator(`footer a[href="${legalPath}"]`)).toHaveCount(1);
+  }
+
+  const sitemapText = await (await request.get("/sitemap.xml")).text();
+  for (const path of [
+    ...UNCONFIRMED_INNER_PAGES,
+    "/privacy/",
+    "/terms/",
+    "/acceptable-use/",
+  ]) {
+    expect(sitemapText).not.toContain(path);
+  }
+});
+
+test("fits inner and legal pages inside a 320px viewport without sideways scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of [...UNCONFIRMED_INNER_PAGES, "/acceptable-use/"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
   }
 });
 

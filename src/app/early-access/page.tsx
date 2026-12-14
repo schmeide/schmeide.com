@@ -13,7 +13,7 @@ export default function EarlyAccessPage() {
   return (
     <main id="main">
       <PageIntro heading={page.title} lead={page.lead} />
-      <EarlyAccess content={site.earlyAccess}>
+      <EarlyAccess content={site.earlyAccess} pricingLink={null}>
         <WaitlistForm content={site.waitlistForm} />
       </EarlyAccess>
     </main>

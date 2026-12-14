@@ -11,22 +11,22 @@ export type FaqProps = {
 
 const HEADING_ID = "faq-heading";
 
-export const Faq = ({ content }: FaqProps) => (
-  <Section id="faq" labelledBy={HEADING_ID} tone="surface" spacing="joined">
-    <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
-      <div className="lg:col-span-4">
-        <SectionIntro
-          id={HEADING_ID}
-          heading={content.heading}
-          lead={content.lead}
-          tone="light"
-          size="display-2"
-        />
-      </div>
-      <div className="flex flex-col gap-3 lg:col-span-8">
-        {content.items
-          .filter((item) => isShown(item.answer))
-          .map((item) => (
+export const Faq = ({ content }: FaqProps) => {
+  const items = content.items.filter((item) => isShown(item.answer));
+  return items.length === 0 ? null : (
+    <Section id="faq" labelledBy={HEADING_ID} tone="surface" spacing="joined">
+      <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+        <div className="lg:col-span-4">
+          <SectionIntro
+            id={HEADING_ID}
+            heading={content.heading}
+            lead={content.lead}
+            tone="light"
+            size="display-2"
+          />
+        </div>
+        <div className="flex flex-col gap-3 lg:col-span-8">
+          {items.map((item) => (
             <details
               key={item.question}
               className="group rounded-disclosure bg-mint px-6 py-3"
@@ -45,7 +45,8 @@ export const Faq = ({ content }: FaqProps) => (
               </p>
             </details>
           ))}
+        </div>
       </div>
-    </div>
-  </Section>
-);
+    </Section>
+  );
+};

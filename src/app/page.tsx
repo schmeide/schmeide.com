@@ -13,6 +13,7 @@ import { WhyDifferent } from "@/components/sections/why-different";
 import { JsonLd } from "@/components/ui/json-ld";
 import { site } from "@/content";
 import { isConfirmed } from "@/lib/placeholder";
+import { isReady } from "@/lib/ready";
 import { faqPageJsonLd } from "@/lib/structured-data";
 import { mainCta } from "./pages";
 import { socialMetadata } from "./shared-metadata";
@@ -30,6 +31,18 @@ const confirmedAnswers = site.faq.items.flatMap(({ question, answer }) =>
   isConfirmed(answer) ? [{ question, answer }] : [],
 );
 
+const examplesLink = isReady(site.examplesPage)
+  ? { label: site.proof.examplesLinkLabel, href: site.examplesPage.href }
+  : null;
+
+const aboutLink = isReady(site.aboutPage)
+  ? { label: site.team.aboutLinkLabel, href: site.aboutPage.href }
+  : null;
+
+const pricingLink = isReady(site.pricingPage)
+  ? { label: site.earlyAccess.pricingLinkLabel, href: site.pricingPage.href }
+  : null;
+
 export default function HomePage() {
   return (
     <main id="main">
@@ -38,9 +51,9 @@ export default function HomePage() {
       <HowItWorks content={site.howItWorks} />
       <WhatYouGet content={site.whatYouGet} />
       <WhyDifferent content={site.whyDifferent} />
-      <Proof content={site.proof} />
-      <Team content={site.team} />
-      <EarlyAccess content={site.earlyAccess}>
+      <Proof content={site.proof} examplesLink={examplesLink} />
+      <Team content={site.team} aboutLink={aboutLink} />
+      <EarlyAccess content={site.earlyAccess} pricingLink={pricingLink}>
         <WaitlistForm content={site.waitlistForm} />
       </EarlyAccess>
       <Faq content={site.faq} />

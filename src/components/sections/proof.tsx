@@ -4,16 +4,18 @@ import { SectionIntro } from "@/components/layout/section-intro";
 import { Stack } from "@/components/layout/stack";
 import { Card } from "@/components/ui/card";
 import { CopyText } from "@/components/ui/copy-text";
-import type { ProofContent } from "@/content";
+import { TextLink } from "@/components/ui/text-link";
+import type { LinkContent, ProofContent } from "@/content";
 import { isShown } from "@/lib/copy";
 
 export type ProofProps = {
   readonly content: ProofContent;
+  readonly examplesLink: LinkContent | null;
 };
 
 const HEADING_ID = "proof-heading";
 
-export const Proof = ({ content }: ProofProps) => {
+export const Proof = ({ content, examplesLink }: ProofProps) => {
   const details = content.details.filter(isShown);
   const stories = content.stories.filter(isShown);
   return (
@@ -64,6 +66,13 @@ export const Proof = ({ content }: ProofProps) => {
             </ul>
           )}
         </div>
+        {examplesLink === null ? null : (
+          <div>
+            <TextLink href={examplesLink.href} weight="strong">
+              {examplesLink.label}
+            </TextLink>
+          </div>
+        )}
       </Stack>
     </Section>
   );

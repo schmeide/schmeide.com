@@ -13,10 +13,17 @@ export type AnsweredQuestion = {
   readonly answer: string;
 };
 
+export type ConfirmedPerson = {
+  readonly name: string;
+  readonly role?: string;
+  readonly bio?: string;
+};
+
 export type OrganizationInput = {
   readonly name: string;
   readonly url: string;
   readonly description: string;
+  readonly founders?: readonly ConfirmedPerson[];
 };
 
 export const faqPageJsonLd = (
@@ -31,16 +38,31 @@ export const faqPageJsonLd = (
   })),
 });
 
+export const personJsonLd = ({
+  name,
+  role,
+  bio,
+}: ConfirmedPerson): JsonLdObject => ({
+  "@type": "Person",
+  name,
+  ...(role === undefined ? {} : { jobTitle: role }),
+  ...(bio === undefined ? {} : { description: bio }),
+});
+
 export const organizationJsonLd = ({
   name,
   url,
   description,
+  founders,
 }: OrganizationInput): JsonLdObject => ({
   "@context": "https://schema.org",
   "@type": "Organization",
   name,
   url,
   description,
+  ...(founders === undefined || founders.length === 0
+    ? {}
+    : { founder: founders.map(personJsonLd) }),
 });
 
 export const serializeJsonLd = (data: JsonLdObject): string =>

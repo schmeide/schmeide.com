@@ -38,6 +38,7 @@ export const endpointAdapter =
       const response = await Promise.race([
         send(endpoint, {
           method: "POST",
+          credentials: "omit",
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
