@@ -75,6 +75,11 @@
     --duration-gentle: 300ms;
   }
 
+  [data-tone="surface"],
+  [data-tone="mint"] {
+    --focus-ring: var(--color-ink);
+  }
+
   [data-tone="ink"] {
     --focus-ring: var(--color-butter);
   }

@@ -3,7 +3,7 @@ import type { AppHref } from "@/lib/href";
 import { placeholder as markPending } from "@/lib/placeholder";
 import { heroImage, problemImage } from "./images";
 import type { StartingPointId } from "@/lib/starting-points";
-import type { SiteContent, UseCaseContent } from "./types";
+import type { SiteContent, TeamMember, UseCaseContent } from "./types";
 
 export const PRODUCT_NAME = "Schmeide";
 
@@ -17,6 +17,36 @@ export const PLACEHOLDER_LABEL = "Placeholder";
 
 const placeholder = (note: string, fallback: string | null = null) =>
   markPending(`${PLACEHOLDER_LABEL}: ${note}`, fallback);
+
+const CONTACT_EMAIL = placeholder("contact email address");
+
+const FOUNDERS: readonly TeamMember[] = [
+  {
+    name: placeholder("founder name"),
+    role: placeholder("founder role"),
+    bio: placeholder("founder bio"),
+    photo: null,
+  },
+  {
+    name: placeholder("founder name"),
+    role: placeholder("founder role"),
+    bio: placeholder("founder bio"),
+    photo: null,
+  },
+];
+
+const CUSTOMER_STORIES = [
+  placeholder("first customer case study"),
+  placeholder("customer testimonial"),
+  placeholder(
+    "more customer stories",
+    "Stories from the first businesses will appear here.",
+  ),
+] as const;
+
+const OWNERSHIP_FAQ_ANSWER = placeholder(
+  "confirm export works for a customer, then use: You own the code and the data. You can download both whenever you want: the code as a git repository and the data as a full copy of your database.",
+);
 
 type UseCaseSeed = {
   readonly slug: string;
@@ -67,7 +97,10 @@ export const site = {
 
   mainCta: {
     invite: { label: "Get early access", href: "/early-access/" },
-    open: { label: "Sign up", href: appHref(APP_URL, { name: "signUp" }) },
+    open: {
+      label: "Sign up",
+      href: appHref(APP_URL, { name: "go", intent: "describe" }),
+    },
   },
 
   nav: {
@@ -79,7 +112,10 @@ export const site = {
       { label: "What you get", href: "#what-you-get" },
       { label: "Questions", href: "#faq" },
     ],
-    signIn: { label: "Sign in", href: appHref(APP_URL, { name: "signIn" }) },
+    signIn: {
+      label: "Sign in",
+      href: appHref(APP_URL, { name: "go", intent: "sign-in" }),
+    },
   },
 
   hero: {
@@ -309,33 +345,15 @@ export const site = {
         "whether to mention the open-source factory repo, which is early and still being designed",
       ),
     ],
-    stories: [
-      placeholder("first customer case study"),
-      placeholder("customer testimonial"),
-      placeholder(
-        "more customer stories",
-        "Stories from the first businesses will appear here.",
-      ),
-    ],
+    stories: CUSTOMER_STORIES,
+    examplesLinkLabel: "See what the factory has built",
   },
 
   team: {
     heading: "Who is behind it",
     lead: "Our background is production operations, also called site reliability engineering (SRE). That is the work of keeping live software running.",
-    members: [
-      {
-        name: placeholder("founder name"),
-        role: placeholder("founder role"),
-        bio: placeholder("founder bio"),
-        photo: null,
-      },
-      {
-        name: placeholder("founder name"),
-        role: placeholder("founder role"),
-        bio: placeholder("founder bio"),
-        photo: null,
-      },
-    ],
+    members: FOUNDERS,
+    aboutLinkLabel: "More about who is behind it",
   },
 
   earlyAccess: {
@@ -349,6 +367,287 @@ export const site = {
       "pricing to be decided",
       "Pricing is not set yet. Joining the list is free and commits you to nothing.",
     ),
+    pricingLinkLabel: "See how pricing works",
+  },
+
+  earlyAccessPage: {
+    href: "/early-access/",
+    navLabel: "Early access",
+    title: "Early access",
+    description: `${PRODUCT_NAME} is open by invitation for now. Join the early-access list and tell us about your business.`,
+    lead: `${PRODUCT_NAME} is open by invitation for now. Join the list and tell us a little about your business.`,
+  },
+
+  contactPage: {
+    href: "/contact/",
+    navLabel: "Contact",
+    title: "Contact",
+    description: `How to reach the people behind ${PRODUCT_NAME} or ask for early access.`,
+    lead: "Ask for early access if you want to try the service, or write to us directly about anything else.",
+    emailHeading: "Email",
+    email: CONTACT_EMAIL,
+    earlyAccessHeading: "Looking for a demo or early access?",
+    earlyAccessBody:
+      "Use the early-access form so your request lands in the queue we read every day.",
+    earlyAccessLink: { label: "Request early access", href: "/early-access/" },
+  },
+
+  howItWorksPage: {
+    href: "/how-it-works/",
+    navLabel: "How it works",
+    title: "How it works",
+    description: `The six steps ${PRODUCT_NAME} uses: questions, a written plan, approval, building, going live and ongoing updates.`,
+    lead: "A closer look at what you do, what we do, and what gets checked at every step before your software goes live.",
+    stepDetails: [
+      {
+        stepId: "questions",
+        detail:
+          "You start by describing what you need in a sentence or two, or picking a starting point. We ask one question at a time in plain words while a written plan fills in beside your answers, or you can write requests one line at a time.",
+        screenshot: placeholder(
+          "real screenshot of the interview from a build of the sample invoicing requests",
+        ),
+      },
+      {
+        stepId: "spec",
+        detail:
+          "When you press Write the spec, we write a plain-language document covering what the app does, the screens it has, and the information it keeps. If anything is off, you can change your requests and generate the spec again before building starts.",
+        screenshot: placeholder(
+          "real screenshot of the spec from a build of the sample invoicing requests",
+        ),
+      },
+      {
+        stepId: "approval",
+        detail:
+          "Nothing is built until you read the spec and approve it. Before that click, no code is generated and no server is started for your app.",
+        screenshot: null,
+      },
+      {
+        stepId: "build",
+        detail:
+          "Once approved, a fresh project workspace is prepared and built against the spec. Independent checks verify the code, automated tests, production build and phone-sized screens while a live log shows each step.",
+        screenshot: placeholder(
+          "real screenshot of the build log from a build of the sample invoicing requests",
+        ),
+      },
+      {
+        stepId: "launch",
+        detail:
+          "Every app has a working copy for you to test and a live copy for your customers. You check the working copy first in your browser and put it live only when you decide it is ready.",
+        screenshot: placeholder(
+          "real screenshot of a live app built from the sample invoicing requests",
+        ),
+      },
+      {
+        stepId: "care",
+        detail:
+          "After launch, you request changes in plain words. Each change builds on the working copy, runs through the same checks, and leaves the live copy alone until you promote the new version.",
+        screenshot: null,
+      },
+    ],
+    recovery: {
+      heading: "When a build fails or an update goes wrong",
+      lead: "Software builds and changes can fail. Here is what happens instead of leaving you with a broken site.",
+      points: [
+        {
+          title: "Checks catch failures before anything goes live",
+          body: "Every build runs independent checks on the code, tests, build and phone screens. When a check fails, the builder gets the failure output and tries to fix it, up to three rounds.",
+        },
+        {
+          title: "Plain output and a way to try again",
+          body: "If checks still fail after those fix rounds, the build stops and shows what went wrong. You can describe what to fix and try again without losing your project.",
+        },
+        {
+          title: "Your live app stays untouched",
+          body: "Updates run on a separate working copy with its own database. If an update goes wrong there, your live app keeps running as before, and you can throw the working changes away.",
+        },
+        {
+          title: "Every passed version keeps its snapshot",
+          body: "Each passed version keeps its own code snapshot, so throwing away unpromoted changes returns your working copy to what is already live.",
+        },
+      ],
+    },
+    ctaHeading: "Ready to start?",
+    ctaLead: {
+      invite:
+        "Ask for early access and tell us what your business runs on today.",
+      open: "Describe what your business needs and read a written plan before anything is built.",
+    },
+  },
+
+  examplesPage: {
+    href: "/examples/",
+    navLabel: "Examples",
+    title: "Examples",
+    description: `Real software built with ${PRODUCT_NAME}, with what was asked for, what was built and measured runs.`,
+    lead: "What the factory has built so far, shown with the starting requests, screenshots and honest facts.",
+    examplesHeading: "Built by the factory",
+    askedForLabel: "What was asked for",
+    builtLabel: "What was built",
+    measuredHeading: "Measured facts",
+    measuredNote: "Measured on one run, not a promise.",
+    examples: [
+      {
+        id: "quark",
+        title: "Quark",
+        askedFor: placeholder("what was asked for when building Quark"),
+        built: placeholder("confirmed description of what Quark does"),
+        screenshots: placeholder("Quark screenshots"),
+        measured: placeholder("confirmed measured facts for Quark, if any"),
+      },
+      {
+        id: "invoicing",
+        title: "Invoicing app",
+        askedFor: placeholder("confirmed sample invoicing requests summary"),
+        built: placeholder("confirmed summary of the built invoicing app"),
+        screenshots: placeholder(
+          "real screenshots of the built sample invoicing app",
+        ),
+        measured: placeholder(
+          "confirmed measured build facts for the invoicing sample",
+        ),
+      },
+      {
+        id: "contact-book",
+        title: "Contact book",
+        askedFor: placeholder("confirmed contact book request summary"),
+        built: placeholder("confirmed summary of the built contact book"),
+        screenshots: placeholder("real screenshots of the built contact book"),
+        measured: placeholder(
+          "confirmed publishable measured facts for the contact book run",
+        ),
+      },
+      {
+        id: "todo-list",
+        title: "To-do list",
+        askedFor: placeholder("confirmed to-do list request summary"),
+        built: placeholder("confirmed summary of the built to-do list"),
+        screenshots: placeholder("real screenshots of the built to-do list"),
+        measured: placeholder(
+          "confirmed publishable measured facts for the to-do list run",
+        ),
+      },
+    ],
+    storiesHeading: "Stories from businesses",
+    storiesLead: "What owners built and how they run their day with it.",
+    stories: CUSTOMER_STORIES,
+    ctaHeading: "Want something built for your business?",
+    ctaLead: {
+      invite: "Ask for early access and tell us what you run on today.",
+      open: "Describe what you need and review a written plan first.",
+    },
+  },
+
+  aboutPage: {
+    href: "/about/",
+    navLabel: "About",
+    title: "About",
+    description: `Who is behind ${PRODUCT_NAME} and why our background is production operations.`,
+    lead: "We are builders with a background in production operations who think small businesses deserve real, maintained software.",
+    foundersHeading: "Founders",
+    foundersLead: placeholder(
+      "short introduction to the founders once confirmed",
+    ),
+    members: FOUNDERS,
+    operationsHeading: "Our background in production operations",
+    operationsBody: [
+      "Our background is site reliability engineering (SRE), which is the work of keeping live software running safely. That means watching systems after launch, rolling out updates carefully and recovering cleanly when something fails.",
+      "Most tools focus only on generating first-draft code. Keeping software healthy for paying customers day after day is an operations job as much as a coding job.",
+    ],
+    beliefHeading: `Why ${PRODUCT_NAME} exists`,
+    beliefBody: [
+      "One-shot prompting does not produce software a business can run on. Good software starts with good input: thorough questions, a written plan you understand and approve, and clear checks on the output.",
+      "Every piece of work must pass those checks before it ships, and changes go to a working copy before you put them live for your customers.",
+    ],
+    contactHeading: "Talk to us",
+    contactLead:
+      "If you have a question about the company or want to reach us directly, write anytime.",
+    contactLink: { label: "Contact us", href: "/contact/" },
+    ctaHeading: "Work with us",
+    ctaLead: {
+      invite:
+        "We are onboarding a small group of businesses first. Ask for early access to join the list.",
+      open: "Tell us about your business and start with a written plan.",
+    },
+  },
+
+  pricingPage: {
+    href: "/pricing/",
+    navLabel: "Pricing",
+    title: "Pricing",
+    description: `How ${PRODUCT_NAME} pricing works: free to describe and read your plan, paid plans for building and hosting.`,
+    lead: "Describe your software and read its written plan for free. Building and running your app uses a paid plan.",
+    howPricingWorksHeading: "How pricing works",
+    howPricingWorksPoints: [
+      {
+        title: "Questions and your written plan are free",
+        body: "You can describe your business, answer questions and review the full written plan at no cost.",
+      },
+      {
+        title: "Building requires a paid plan",
+        body: "There is no free first build. When you approve the written plan and choose a plan, we start building and hosting your software.",
+      },
+      {
+        title: "Plain US dollars, no credits",
+        body: "Plans are priced in straightforward US dollars rather than invented credits or token math.",
+      },
+    ],
+    failedBuildNote: placeholder(
+      "confirm whether failed build checks are absorbed, then use: If our build fails a check, the fix is on us.",
+    ),
+    plansHeading: "Plans",
+    priceLabel: "Price",
+    includedLabel: "Included",
+    beyondLabel: "Beyond the monthly allowance",
+    planCtaLabel: {
+      invite: "Ask for early access",
+      open: "Choose this plan",
+    },
+    plans: [
+      {
+        id: "starter",
+        name: "Starter",
+        summary: placeholder("short summary of who Starter is for"),
+        price: placeholder("Starter monthly price in US dollars"),
+        included: [
+          placeholder("Starter number of live apps included"),
+          placeholder("Starter monthly building allowance in US dollars"),
+        ],
+        beyondAllowance: placeholder("Starter over-allowance rate or policy"),
+      },
+      {
+        id: "business",
+        name: "Business",
+        summary: placeholder("short summary of who Business is for"),
+        price: placeholder("Business monthly price in US dollars"),
+        included: [
+          placeholder("Business number of live apps included"),
+          placeholder("Business monthly building allowance in US dollars"),
+        ],
+        beyondAllowance: placeholder("Business over-allowance rate or policy"),
+      },
+    ],
+    faq: {
+      heading: "Billing questions",
+      lead: "Plain answers on plans, changes and leaving.",
+      items: [
+        {
+          question: "What counts as building?",
+          answer: placeholder(
+            "confirm which actions count toward the monthly building allowance",
+          ),
+        },
+        {
+          question: "What happens if I stop paying?",
+          answer: placeholder(
+            "confirm what happens to hosted apps and data when a subscription stops",
+          ),
+        },
+        {
+          question: "Can I leave with my code and data?",
+          answer: OWNERSHIP_FAQ_ANSWER,
+        },
+      ],
+    },
   },
 
   useCasePage: {
@@ -402,14 +701,6 @@ export const site = {
     }),
   ],
 
-  earlyAccessPage: {
-    href: "/early-access/",
-    navLabel: "Early access",
-    title: "Early access",
-    description: `${PRODUCT_NAME} is open by invitation for now. Join the early-access list and tell us about your business.`,
-    lead: `${PRODUCT_NAME} is open by invitation for now. Join the list and tell us a little about your business.`,
-  },
-
   faq: {
     heading: "Fair questions",
     lead: "If yours is not here, ask us when you join.",
@@ -435,9 +726,7 @@ export const site = {
       },
       {
         question: "Who owns the software?",
-        answer: placeholder(
-          "confirm export works for a customer, then use: You own the code and the data. You can download both whenever you want: the code as a git repository and the data as a full copy of your database.",
-        ),
+        answer: OWNERSHIP_FAQ_ANSWER,
       },
       {
         question: "What happens if something breaks?",
@@ -476,12 +765,13 @@ export const site = {
     name: PRODUCT_NAME,
     domain: DOMAIN,
     copyright: "Copyright",
-    contact: placeholder("contact email address"),
+    contact: CONTACT_EMAIL,
     pagesLabel: "Pages",
     legalLabel: "Legal",
     legalLinks: [
       { label: "Privacy", href: "/privacy/" },
       { label: "Terms", href: "/terms/" },
+      { label: "Acceptable use", href: "/acceptable-use/" },
     ],
   },
 
@@ -493,43 +783,115 @@ export const site = {
         label: "Your business, in one line",
         example: "For example: a bakery that wants online orders",
       },
+      who: { label: "I am", example: null },
+      message: {
+        label: "Anything else you want to share (optional)",
+        example: "For example: what you use today, or a good time to talk",
+      },
+    },
+    roles: {
+      owner: "A business owner",
+      investor: "An investor",
+      other: "Something else",
     },
     errors: {
-      name_required: "Please enter your name.",
-      email_required: "Please enter your email address.",
-      email_invalid: "That email address does not look right. Please check it.",
-      business_required: "Please tell us about your business in one line.",
-      business_too_long: "Please keep this to 280 characters or fewer.",
+      name_required: "Enter your name.",
+      name_too_long: "Keep your name to 100 characters or fewer.",
+      email_required: "Enter your email address.",
+      email_invalid: "That email address does not look right. Check it again.",
+      business_required: "Tell us about your business in one line.",
+      business_too_long: "Keep this to 280 characters or fewer.",
+      who_required: "Choose the option that fits you.",
+      message_too_long: "Keep your message to 1,000 characters or fewer.",
     },
     honeypotLabel: "Leave this field empty",
     submitLabel: "Join the list",
     submittingLabel: "Sending",
-    saved: "Thank you. You are on the list.",
+    saved:
+      "Thank you. You are on the list. A person will read your request, and we will write back if we can take you on.",
     unconfigured:
-      "Sign-ups are not open yet, so your details were not saved. Please come back soon.",
-    failed:
-      "Something went wrong and your details were not saved. Please try again.",
+      "Sign-ups are not open yet, so your details were not saved. Check back soon.",
+    failed: "Something went wrong and your details were not saved. Try again.",
     needsJavaScript:
-      "This form needs JavaScript. Please turn it on in your browser to join the list.",
+      "This form needs JavaScript. Turn it on in your browser to join the list.",
   },
 
   privacy: {
+    href: "/privacy/",
     title: "Privacy",
     description: `How ${PRODUCT_NAME} handles your information.`,
+    versionLabel: "Version",
+    version: placeholder("privacy policy version id"),
+    lastChangedLabel: "Last changed",
+    lastChanged: placeholder("privacy policy last changed date"),
     body: placeholder(
       "legal text to be supplied",
       "We are still writing this page.",
     ),
+    sections: [
+      {
+        heading: "Information collected on this site",
+        paragraphs: [
+          placeholder(
+            "privacy text covering what the request form collects (name, email, business, role, optional message, starting point) and where it is stored",
+          ),
+        ],
+      },
+      {
+        heading: "Information stored in the app",
+        paragraphs: [
+          placeholder(
+            "privacy text covering account data, built app data and retention",
+          ),
+        ],
+      },
+    ],
     homeLink: { label: "Back to the home page", href: "/" },
   },
 
   terms: {
+    href: "/terms/",
     title: "Terms",
     description: `The terms for using ${PRODUCT_NAME}.`,
+    versionLabel: "Version",
+    version: placeholder("terms version id"),
+    lastChangedLabel: "Last changed",
+    lastChanged: placeholder("terms last changed date"),
     body: placeholder(
       "legal text to be supplied",
       "We are still writing this page.",
     ),
+    sections: [
+      {
+        heading: "Using the service",
+        paragraphs: [placeholder("lawyer-supplied terms of service text")],
+      },
+    ],
+    homeLink: { label: "Back to the home page", href: "/" },
+  },
+
+  acceptableUse: {
+    href: "/acceptable-use/",
+    title: "Acceptable use",
+    description: `What ${PRODUCT_NAME} will not build and the rules for using built apps.`,
+    versionLabel: "Version",
+    version: placeholder("acceptable use rules version id"),
+    lastChangedLabel: "Last changed",
+    lastChanged: placeholder("acceptable use rules last changed date"),
+    body: placeholder(
+      "legal text to be supplied",
+      "We are still writing this page.",
+    ),
+    sections: [
+      {
+        heading: "What we will not build",
+        paragraphs: [
+          placeholder(
+            "acceptable use text covering what the factory will not build and restricted uses",
+          ),
+        ],
+      },
+    ],
     homeLink: { label: "Back to the home page", href: "/" },
   },
 

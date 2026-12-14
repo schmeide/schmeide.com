@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SUBMIT_TIMEOUT_MS, pickAdapter } from "./submit";
 import type { Fetch } from "./submit";
+import type { WaitlistEntry } from "./types";
 
-const entry = {
+const entry: WaitlistEntry = {
   name: "Ada",
   email: "ada@example.com",
   business: "A bakery",
+  who: "owner",
 };
 
 const respondWith = (status: number): Fetch =>
@@ -21,7 +23,7 @@ describe("pickAdapter", () => {
     expect(log).toHaveBeenCalledOnce();
   });
 
-  it("posts the entry as JSON to the endpoint", async () => {
+  it("posts the entry as JSON without credentials to the endpoint", async () => {
     const send = respondWith(200);
     const result = await pickAdapter(
       "https://example.com/w",
@@ -33,6 +35,7 @@ describe("pickAdapter", () => {
       "https://example.com/w",
       expect.objectContaining({
         method: "POST",
+        credentials: "omit",
         body: JSON.stringify(entry),
       }),
     );
@@ -60,14 +63,18 @@ describe("pickAdapter", () => {
   });
 });
 
-describe("pickAdapter with a starting point", () => {
-  it("posts the starting point with the entry", async () => {
+describe("pickAdapter with optional fields", () => {
+  it("posts the starting point and message with the entry", async () => {
     const send = respondWith(200);
-    const withStart = { ...entry, startingPoint: "invoices" } as const;
-    await pickAdapter("https://example.com/w", send, null)(withStart);
+    const withOptionals: WaitlistEntry = {
+      ...entry,
+      message: "Sending invoices by hand.",
+      startingPoint: "invoices",
+    };
+    await pickAdapter("https://example.com/w", send, null)(withOptionals);
     expect(send).toHaveBeenCalledWith(
       "https://example.com/w",
-      expect.objectContaining({ body: JSON.stringify(withStart) }),
+      expect.objectContaining({ body: JSON.stringify(withOptionals) }),
     );
   });
 });

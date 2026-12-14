@@ -19,7 +19,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: "use-cases.spec.ts",
+      testIgnore: ["use-cases.spec.ts", "dev-pages.spec.ts"],
       use: {
         ...devices["Desktop Chrome"],
         baseURL: `http://localhost:${INVITE_PORT}`,
@@ -35,7 +35,7 @@ export default defineConfig({
     },
     {
       name: "chromium-dev",
-      testMatch: "use-cases.spec.ts",
+      testMatch: ["use-cases.spec.ts", "dev-pages.spec.ts"],
       use: {
         ...devices["Desktop Chrome"],
         baseURL: `http://localhost:${DEV_PORT}`,

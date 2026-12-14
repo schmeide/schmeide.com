@@ -5,6 +5,9 @@ import { PLACEHOLDER_LABEL, imageSlots, site } from "@/content";
 import { IMAGE_FORMATS, IMAGE_WIDTHS, imageFilePath } from "@/lib/images/path";
 import { isPlaceholder } from "@/lib/placeholder";
 import type { Copy } from "@/lib/placeholder";
+import { PLAN_IDS, isPlanId } from "@/lib/plans";
+import { WAITLIST_ROLES } from "@/lib/waitlist/types";
+import type { WaitlistError } from "@/lib/waitlist/types";
 
 const collectCopy = (value: unknown): readonly Copy[] => {
   if (typeof value === "string") {
@@ -27,6 +30,17 @@ const allCopy = collectCopy(site);
 const allText = allCopy.map((copy) =>
   isPlaceholder(copy) ? (copy.fallback ?? "") : copy,
 );
+
+const ALL_WAITLIST_ERRORS: readonly WaitlistError[] = [
+  "name_required",
+  "name_too_long",
+  "email_required",
+  "email_invalid",
+  "business_required",
+  "business_too_long",
+  "who_required",
+  "message_too_long",
+];
 
 describe("site content", () => {
   it("gives every placeholder a note", () => {
@@ -55,9 +69,10 @@ describe("site content", () => {
   });
 
   it("has a question for every FAQ item", () => {
-    expect(
-      site.faq.items.filter((item) => item.question.trim() === ""),
-    ).toEqual([]);
+    const allFaqItems = [...site.faq.items, ...site.pricingPage.faq.items];
+    expect(allFaqItems.filter((item) => item.question.trim() === "")).toEqual(
+      [],
+    );
   });
 
   it("numbers the pipeline with exactly one approval gate", () => {
@@ -73,12 +88,39 @@ describe("site content", () => {
     ).toEqual([]);
   });
 
-  it("maps every waitlist field to a label", () => {
+  it("matches every how-it-works page detail to a pipeline step", () => {
+    const stepIds = site.howItWorks.steps.map((step) => step.id);
+    expect(site.howItWorksPage.stepDetails.map((d) => d.stepId)).toEqual(
+      stepIds,
+    );
+  });
+
+  it("maps every waitlist field, role and error to copy", () => {
     expect(Object.keys(site.waitlistForm.fields).sort()).toEqual([
       "business",
       "email",
+      "message",
       "name",
+      "who",
     ]);
+    expect(Object.keys(site.waitlistForm.roles).sort()).toEqual(
+      [...WAITLIST_ROLES].sort(),
+    );
+    expect(Object.keys(site.waitlistForm.errors).sort()).toEqual(
+      [...ALL_WAITLIST_ERRORS].sort(),
+    );
+  });
+
+  it("gives every pricing plan a unique shared id", () => {
+    const ids = site.pricingPage.plans.map((plan) => plan.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.filter((id) => !isPlanId(id))).toEqual([]);
+    expect([...ids].sort()).toEqual([...PLAN_IDS].sort());
+  });
+
+  it("gives every example a unique id", () => {
+    const ids = site.examplesPage.examples.map((example) => example.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 

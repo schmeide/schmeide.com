@@ -18,6 +18,7 @@ for (const [label, path] of [
   ["the early-access page", "/early-access/"],
   ["the privacy page", "/privacy/"],
   ["the terms page", "/terms/"],
+  ["the acceptable-use page", "/acceptable-use/"],
   ["the 404 page", "/no-such-page/"],
 ] as const) {
   for (const width of [1280, 320]) {
@@ -58,9 +59,18 @@ test("starts keyboard navigation at the skip link", async ({ page }) => {
 
 test("reaches every interactive element with the Tab key", async ({ page }) => {
   await page.goto("/");
-  const expected = await page
-    .locator("a[href]:visible, button:visible, input:visible, summary:visible")
+  const nonRadio = await page
+    .locator(
+      'a[href]:visible, button:visible, input:not([type="radio"]):visible, textarea:visible, summary:visible',
+    )
     .count();
+  const radioGroups = await page
+    .locator('input[type="radio"]:visible')
+    .evaluateAll(
+      (inputs) =>
+        new Set(inputs.map((input) => input.getAttribute("name"))).size,
+    );
+  const expected = nonRadio + radioGroups;
   const reached = new Set<string>();
   for (let presses = 0; presses < expected + 5; presses += 1) {
     await page.keyboard.press("Tab");
@@ -146,7 +156,7 @@ test("shows no placeholder labels in production", async ({ page }) => {
 });
 
 test("keeps the legal pages out of search results", async ({ page }) => {
-  for (const path of ["/privacy/", "/terms/"]) {
+  for (const path of ["/privacy/", "/terms/", "/acceptable-use/"]) {
     await page.goto(path);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
